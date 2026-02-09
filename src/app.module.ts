@@ -80,7 +80,7 @@ import { HttpStatusPlugin } from './auth/plugins/http-status.plugin';
             };
           },
           plugins: [
-            new AuthPlugin(authService),
+            new AuthPlugin(authService, configService),
             new HttpStatusPlugin(),
             ApolloServerPluginLandingPageLocalDefault(),
           ],

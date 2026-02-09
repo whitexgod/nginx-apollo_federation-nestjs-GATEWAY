@@ -1,9 +1,18 @@
 import { ApolloServerPlugin, GraphQLRequestListener } from '@apollo/server';
 import { GraphQLError } from 'graphql';
 import { AuthService } from '../auth.service';
+import { ConfigService } from '../../config/config.service';
 
 export class AuthPlugin implements ApolloServerPlugin {
-  constructor(private readonly authService: AuthService) {}
+  private readonly publicMutations: string[];
+
+  constructor(
+    private readonly authService: AuthService,
+    private readonly configService: ConfigService,
+  ) {
+    // Load public mutations from environment configuration
+    this.publicMutations = this.configService.getPublicMutations();
+  }
 
   async requestDidStart(): Promise<GraphQLRequestListener<any>> {
     const authService = this.authService; // Capture authService in closure
@@ -24,16 +33,17 @@ export class AuthPlugin implements ApolloServerPlugin {
           return; // Allow introspection queries for GraphQL Playground
         }
 
-        // Check if this is a public mutation (login, register, or refreshToken)
-        const isPublicMutation =
-          query.includes('mutation') &&
-          (query.includes('adminLogin') ||
-            query.includes('login') ||
-            query.includes('register') ||
-            query.includes('refreshToken'));
+        // Check if this is a public mutation based on environment configuration
+        let isPublicMutation = false;
+        if (query.includes('mutation')) {
+          // Check if the query contains any of the configured public mutations
+          isPublicMutation = this.publicMutations.some((mutation) =>
+            query.includes(mutation),
+          );
+        }
 
         if (isPublicMutation) {
-          return; // Allow login, register, and refreshToken mutations without authentication
+          return; // Allow configured public mutations without authentication
         }
 
         // Validate authentication for all other queries

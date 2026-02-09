@@ -37,15 +37,7 @@ export class ProxyService {
       target: this.configService.get('AUTH_REST_SERVICE_URL') || 'http://localhost:3000',
       protected: true, // Default: protected
       stripPrefix: '/api/auth',
-      publicPaths: [
-        '/login', // POST /api/auth/login - public
-        '/register', // POST /api/auth/register - public
-        '/refresh-token', // POST /api/auth/refresh-token - public
-        '/forgot-password', // POST /api/auth/forgot-password - public
-        '/reset-password', // POST /api/auth/reset-password - public
-        '/verify-email', // GET /api/auth/verify-email - public
-        '/ping', // GET /api/auth/ping - public (health check)
-      ],
+      publicPaths: this.configService.getPublicPaths('AUTH_SERVICE_PUBLIC_PATHS'),
       // All other /api/auth/* routes require authentication:
       // - /api/auth/profile (GET, PUT)
       // - /api/auth/logout
@@ -53,21 +45,22 @@ export class ProxyService {
       // - etc.
     });
 
-    // Media Service Routes (All protected)
+    // Media Service Routes (All protected by default, configurable via env)
     this.routes.push({
       path: '/api/media',
       target: this.configService.get('MEDIA_SERVICE_URL') || 'http://localhost:3001',
       protected: true,
       stripPrefix: '/api/media',
-      // No publicPaths - all media routes require authentication
+      publicPaths: this.configService.getPublicPaths('MEDIA_SERVICE_PUBLIC_PATHS'),
     });
 
-    // Notification Service Routes (Protected)
+    // Notification Service Routes (Protected by default, configurable via env)
     this.routes.push({
       path: '/api/notifications',
       target: this.configService.get('NOTIFICATION_SERVICE_URL') || 'http://localhost:3002',
       protected: true,
       stripPrefix: '/api/notifications',
+      publicPaths: this.configService.getPublicPaths('NOTIFICATION_SERVICE_PUBLIC_PATHS'),
     });
 
     // Example: Public route with specific protected paths

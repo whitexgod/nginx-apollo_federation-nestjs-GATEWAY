@@ -28,6 +28,13 @@ export class ConfigService {
       LOG_LEVEL: process.env.LOG_LEVEL || 'info',
       APOLLO_PLAYGROUND: process.env.APOLLO_PLAYGROUND || 'true',
       APOLLO_INTROSPECTION: process.env.APOLLO_INTROSPECTION || 'true',
+      AUTH_SERVICE_PUBLIC_PATHS:
+        process.env.AUTH_SERVICE_PUBLIC_PATHS ||
+        '/login,/register,/refresh-token,/forgot-password,/reset-password,/verify-email,/ping',
+      MEDIA_SERVICE_PUBLIC_PATHS: process.env.MEDIA_SERVICE_PUBLIC_PATHS || '',
+      NOTIFICATION_SERVICE_PUBLIC_PATHS: process.env.NOTIFICATION_SERVICE_PUBLIC_PATHS || '',
+      GRAPHQL_PUBLIC_MUTATIONS:
+        process.env.GRAPHQL_PUBLIC_MUTATIONS || 'adminLogin,login,register,refreshToken',
     };
   }
 
@@ -49,5 +56,30 @@ export class ConfigService {
 
   isDevelopment(): boolean {
     return this.envConfig.NODE_ENV === 'development';
+  }
+
+  /**
+   * Get public paths for a service as an array
+   * @param serviceKey - The environment variable key (e.g., 'AUTH_SERVICE_PUBLIC_PATHS')
+   * @returns Array of public paths
+   */
+  getPublicPaths(serviceKey: string): string[] {
+    const paths = this.get(serviceKey);
+    if (!paths || paths.trim() === '') {
+      return [];
+    }
+    return paths.split(',').map((path) => path.trim()).filter((path) => path.length > 0);
+  }
+
+  /**
+   * Get public GraphQL mutations as an array
+   * @returns Array of mutation names
+   */
+  getPublicMutations(): string[] {
+    const mutations = this.get('GRAPHQL_PUBLIC_MUTATIONS');
+    if (!mutations || mutations.trim() === '') {
+      return [];
+    }
+    return mutations.split(',').map((mutation) => mutation.trim()).filter((mutation) => mutation.length > 0);
   }
 }
