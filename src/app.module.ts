@@ -8,6 +8,7 @@ import { ConfigModule } from './config/config.module';
 import { ConfigService } from './config/config.service';
 import { AuthModule } from './auth/auth.module';
 import { HealthModule } from './health/health.module';
+import { ProxyModule } from './proxy/proxy.module';
 import { GraphqlGlobalAuthGuard } from './auth/guards/graphql-global-auth.guard';
 import { AuthService } from './auth/auth.service';
 import { AuthPlugin } from './auth/plugins/auth.plugin';
@@ -90,6 +91,7 @@ import { HttpStatusPlugin } from './auth/plugins/http-status.plugin';
     }),
     AuthModule,
     HealthModule,
+    ProxyModule,
   ],
   providers: [
     {
