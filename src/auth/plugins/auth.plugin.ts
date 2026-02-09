@@ -28,8 +28,6 @@ export class AuthPlugin implements ApolloServerPlugin {
         const isPublicMutation =
           query.includes('mutation') &&
           (query.includes('adminLogin') ||
-            query.includes('adminRegister') ||
-            query.includes('superAdminRegister') ||
             query.includes('login') ||
             query.includes('register') ||
             query.includes('refreshToken'));
