@@ -5,7 +5,6 @@ import {
   Res,
   HttpStatus,
   Logger,
-  UseGuards,
   UnauthorizedException,
   ForbiddenException,
   BadGatewayException,
@@ -16,7 +15,7 @@ import { AuthService } from '../auth/auth.service';
 
 /**
  * REST API Proxy Controller
- * 
+ *
  * This controller handles all REST API requests and:
  * 1. Determines if the route is protected
  * 2. Validates JWT if required
@@ -55,9 +54,13 @@ export class ProxyController {
         });
       }
 
-      // Check if route is protected
-      if (route.protected) {
+      // Check if this specific path requires authentication
+      const requiresAuth = this.proxyService.isPathProtected(originalPath, route);
+
+      if (requiresAuth) {
         await this.validateJWT(req, route.requiredRole);
+      } else {
+        this.logger.debug(`Path ${originalPath} is public, skipping authentication`);
       }
 
       // Proxy the request
