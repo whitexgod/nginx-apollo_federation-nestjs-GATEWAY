@@ -1,0 +1,83 @@
+services:
+  # Nginx API Gateway - REST API Proxy
+  nginx-gateway:
+    image: nginx:alpine
+    container_name: ${NGINX_CONTAINER_NAME:-nginx-api-gateway}
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
+    volumes:
+      # Use nginx-local.conf for local development
+      - ./nginx-local.conf:/etc/nginx/nginx.conf:ro
+      # For production, use:
+      # - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      
+      # SSL certificates (for HTTPS in production)
+      # - ./ssl:/etc/nginx/ssl:ro
+      
+      # Logs
+      - nginx-logs:/var/log/nginx
+    networks:
+      - ${NETWORK_NAME:-api-gateway-network}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 10s
+      retries: 3
+    extra_hosts:
+      # This allows nginx to connect to services on host machine
+      - "host.docker.internal:host-gateway"
+
+  # Federation Gateway (GraphQL Supergraph)
+  federation-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: ${FEDERATION_CONTAINER_NAME:-federation-gateway}
+    ports:
+      - "${PORT:-4000}:4000"
+    env_file:
+      - .env
+    environment:
+      # Override PORT to always be 4000 inside container
+      - PORT=4000
+      - NODE_ENV=${NODE_ENV:-development}
+      - AUTH_SERVICE_URL=http://host.docker.internal:3000/graphql
+      - NOTIFICATION_SERVICE_URL=http://host.docker.internal:3002/graphql
+      - AUTH_REST_SERVICE_URL=http://host.docker.internal:3000
+      - MEDIA_SERVICE_URL=http://host.docker.internal:3001
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:80,http://localhost:5173}
+      - JWT_SECRET=${JWT_SECRET}
+      - USE_JWKS=${USE_JWKS:-true}
+    volumes:
+      # Mount source code for hot-reload in development
+      - ./src:/app/src
+      - ./jwks.json:/app/jwks.json
+      - ./keys:/app/keys
+      # Prevent node_modules from being overwritten
+      - /app/node_modules
+    networks:
+      - ${NETWORK_NAME:-api-gateway-network}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:4000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3
+    extra_hosts:
+      # Allow container to access services running on host machine
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - nginx-gateway
+
+volumes:
+  nginx-logs:
+    driver: local
+
+networks:
+  api-gateway-network:
+    driver: bridge
